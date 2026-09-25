@@ -43,8 +43,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: - Hot path
 
     @objc func handleURL(_ event: NSAppleEventDescriptor, reply: NSAppleEventDescriptor) {
-        guard let raw = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue,
-              let engine else { return }
+        guard let raw = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue else { return }
+        route(raw, event: event)
+    }
+
+    /// Local HTML files. Finch claims `public.html` so that macOS 27 treats it
+    /// as a web browser, which means `open foo.html` can land here; it goes
+    /// through the same rules as a link instead of failing with "Finch cannot
+    /// open files in the HTML Document format".
+    func application(_ application: NSApplication, open urls: [URL]) {
+        let event = NSAppleEventManager.shared().currentAppleEvent ?? .null()
+        for url in urls { route(url.absoluteString, event: event) }
+    }
+
+    private func route(_ raw: String, event: NSAppleEventDescriptor) {
+        guard let engine else { return }
 
         let opener    = openerBundleId(from: event)
         let modifiers = NSEvent.modifierFlags
@@ -162,6 +175,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let reload = NSMenuItem(title: "Reload Config", action: #selector(reloadConfig), keyEquivalent: "r")
         reload.target = self
         menu.addItem(reload)
+        if !isDefaultBrowser() {
+            let makeDefault = NSMenuItem(title: "Make Default Browser", action: #selector(makeDefaultBrowser), keyEquivalent: "")
+            makeDefault.target = self
+            menu.addItem(makeDefault)
+        }
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Finch", action: #selector(NSApp.terminate), keyEquivalent: "q")
     }
@@ -206,6 +224,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func reloadConfig() { reloadEngine() }
+
+    private func isDefaultBrowser() -> Bool {
+        NSWorkspace.shared.urlForApplication(toOpen: URL(string: "https://example.com")!) == Bundle.main.bundleURL
+    }
+
+    /// The System Settings picker on macOS 27 does not list Finch even though
+    /// Launch Services reports it as a browser; asking directly still works.
+    /// macOS shows its own confirmation dialog for each scheme.
+    @objc private func makeDefaultBrowser() {
+        for scheme in ["http", "https"] {
+            NSWorkspace.shared.setDefaultApplication(at: Bundle.main.bundleURL, toOpenURLsWithScheme: scheme) { error in
+                if let error { fputs("finch: could not become default for \(scheme): \(error)\n", stderr) }
+            }
+        }
+    }
 
     @objc private func copyRecentURL(_ sender: NSMenuItem) {
         guard let url = sender.representedObject as? String else { return }

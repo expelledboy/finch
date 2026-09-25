@@ -62,12 +62,15 @@ make run
 Then launch Finch (🐦 in your menu bar), open **System Settings → Desktop &
 Dock → Default web browser** and select Finch. Edit `~/.finch.js` to define
 your rules — see [`examples/finch.example.js`](examples/finch.example.js).
+On macOS 27 that picker may not list Finch; use **Make Default Browser** in the
+🐦 menu instead.
 
-Finch handles `http`, `https`, and `mailto` URLs only — it deliberately does
-not register as a viewer for local HTML files. `open foo.html` is a separate
-LaunchServices binding (`public.html`) that routes to whatever app you've
-chosen via Finder → Get Info → "Open with… → Change All", or programmatically
-with [`duti`](https://github.com/moretension/duti):
+Finch routes `http`, `https`, and `mailto` URLs. It also claims local HTML
+files, because macOS 27 only treats an app as a web browser if it does; a file
+that reaches Finch goes through the same rules as a link, and usually ends up in
+your `default` browser. To keep `open foo.html` away from Finch entirely, bind
+`public.html` to a real browser via Finder → Get Info → "Open with… → Change
+All", or programmatically with [`duti`](https://github.com/moretension/duti):
 
 ```sh
 brew install duti
