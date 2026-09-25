@@ -30,7 +30,7 @@ first.
 | make a claim about Finch versus an alternative, or quote a number | `COMPARISON.md` | 18 evaluated alternatives, the sources behind each figure, and the caveat on how the line-count row was measured |
 | change the architecture, or ask "why JavaScriptCore", "why marker objects" | `docs/architecture.md` | the stated design goal, each key decision with its rationale, the explicit non-goals and the reason behind each, and the macOS platform behaviour the bundle configuration encodes |
 | change config syntax or helper semantics | `examples/finch.example.js`, then README.md § Configuration | the user-facing contract, which is what breaks when the engine changes |
-| touch the bundle, URL schemes, or default-browser candidacy | `Info.plist` | which schemes Finch claims — `http`, `https` and `mailto`, deliberately not the `public.html` document type, for the reason README.md § Install gives — and `LSUIElement` for the no-Dock-icon behaviour |
+| touch the bundle, URL schemes, or default-browser candidacy | `Info.plist` | which schemes Finch claims — `http`, `https` and `mailto`, plus the `public.html` document type that macOS 27 requires of a browser (`docs/architecture.md` § Platform behaviour) — and `LSUIElement` for the no-Dock-icon behaviour |
 | change how it is built, run, or measured | `Makefile` | `build`, `run`, `test URL=…`, `loc`, and how the `.app` is assembled and ad-hoc signed |
 
 ## Source map

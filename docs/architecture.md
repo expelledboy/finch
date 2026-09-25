@@ -77,15 +77,18 @@ Facts about macOS that the bundle configuration encodes, each learned by being
 bitten. Not an exhaustive catalogue — add to it when the next one costs you a
 day. Changing `Info.plist` without knowing these will break things quietly.
 
-**Default-browser candidacy comes from `CFBundleURLTypes` plus
-`NSUserActivityTypeBrowsingWeb`, not from `CFBundleDocumentTypes`.** Finch
-claims the `http`, `https` and `mailto` URL schemes and nothing else. It used to
-also claim the HTML *document type*, which made `open foo.html` fail with
-"Finch cannot open files in the 'HTML Document' format" — Finch is a router, it
-has no renderer. Dropping that claim in v0.1.1 fixed the dialog and did not
-affect default-browser candidacy, because the two come from different plist
-keys. Opening local HTML files is a separate binding the user owns, via Finder's
-"Open with → Change All" or `duti -s <bundle id> public.html all`.
+**On macOS 27 default-browser candidacy needs the `public.html` document
+type as well as the `http`/`https` URL schemes.** Launch Services only sets its
+`web-browser` flag (visible in `lsregister -dump`) on an app that claims both.
+Before macOS 27 the schemes plus `NSUserActivityTypeBrowsingWeb` were enough,
+so v0.1.1 dropped the HTML claim: it had made `open foo.html` fail with "Finch
+cannot open files in the 'HTML Document' format". The claim is back, now with
+`LSHandlerRank` `Alternate` (`None` removes Finch from the `public.html` handler
+list, which undoes the point), and `application(_:open:)` routes a file that
+arrives through the same rules as a link. Even with the flag set, the System
+Settings picker on macOS 27 was seen not to list Finch, while
+`NSWorkspace.setDefaultApplication(at:toOpenURLsWithScheme:)` worked. That is
+what the **Make Default Browser** menu item calls.
 
 **A stale handler preference survives a Launch Services database rebuild.**
 Launch Services is the macOS subsystem that decides which app opens a given URL
