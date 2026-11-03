@@ -77,15 +77,26 @@ Facts about macOS that the bundle configuration encodes, each learned by being
 bitten. Not an exhaustive catalogue — add to it when the next one costs you a
 day. Changing `Info.plist` without knowing these will break things quietly.
 
-**Default-browser candidacy comes from `CFBundleURLTypes` plus
-`NSUserActivityTypeBrowsingWeb`, not from `CFBundleDocumentTypes`.** Finch
-claims the `http`, `https` and `mailto` URL schemes and nothing else. It used to
-also claim the HTML *document type*, which made `open foo.html` fail with
-"Finch cannot open files in the 'HTML Document' format" — Finch is a router, it
-has no renderer. Dropping that claim in v0.1.1 fixed the dialog and did not
-affect default-browser candidacy, because the two come from different plist
-keys. Opening local HTML files is a separate binding the user owns, via Finder's
-"Open with → Change All" or `duti -s <bundle id> public.html all`.
+**Default-browser candidacy needs the HTML document type as well as the URL
+schemes.** System Settings → Default web browser lists only apps that Launch
+Services gives the synthesized `com.apple.default-app.web-browser` claim, and it
+gives that only to an app claiming `http`/`https` *and* able to open
+`public.html` (directly, or through a type it conforms to, such as
+`public.text`). Check with `lsregister -dump`: the bundle's `claimed UTIs` line
+must list `com.apple.default-app.web-browser`. v0.1.1 dropped the HTML claim
+believing the two independent, a conclusion drawn from browsers' plists (which
+all claim HTML, so cannot show whether it matters) on a Mac where Finch was
+probably already the chosen default. On a fresh macOS 26.5 install Finch was
+missing from the list; adding the claim back gave it
+`com.apple.default-app.web-browser`.
+
+So Finch claims `public.html` and `public.xhtml` — at `LSHandlerRank`
+`Alternate`, so it never takes local HTML files from a browser on its own — and
+*handles* them: `application(_:open:)` routes a `file:` URL like any link, to
+`default` unless a rule matches. Choosing Finch as the default browser also
+hands it `public.html`, which is why claiming the type without handling it made
+`open foo.html` fail with "Finch cannot open files in the 'HTML Document'
+format" before v0.1.1.
 
 **A stale handler preference survives a Launch Services database rebuild.**
 Launch Services is the macOS subsystem that decides which app opens a given URL

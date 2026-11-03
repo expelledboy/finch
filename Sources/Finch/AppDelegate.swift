@@ -43,17 +43,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: - Hot path
 
     @objc func handleURL(_ event: NSAppleEventDescriptor, reply: NSAppleEventDescriptor) {
-        guard let raw = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue,
-              let engine else { return }
+        guard let raw = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue else { return }
+        route(raw, event: event)
+    }
 
-        let opener    = openerBundleId(from: event)
+    /// Local files (`open foo.html`, double-click in Finder). Finch claims the
+    /// HTML document type because macOS lists a browser in System Settings only
+    /// if it opens HTML files too, and setting the default browser hands it
+    /// `public.html` -- so a file must be routed like a link, or it fails with
+    /// "Finch cannot open files". `file:` URLs match no `domain()` rule, so they
+    /// go to `default` unless a regex or function rule says otherwise.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        for url in urls { route(url.absoluteString, event: event) }
+    }
+
+    private func route(_ raw: String, event: NSAppleEventDescriptor?) {
+        // A link or file that launches Finch can arrive before
+        // applicationDidFinishLaunching has loaded the config
+        if engine == nil { reloadEngine() }
+        guard let engine else { return }
+
+        let opener    = event.map(openerBundleId(from:)) ?? ""
         let modifiers = NSEvent.modifierFlags
 
         let result = engine.resolve(urlString: raw, opener: opener, modifiers: modifiers)
         // Rules match on bundle id; the menu prefers it too, but falls back to
         // the sender's executable name so a non-app sender reads as "osascript"
         // rather than an unexplained blank.
-        RouteHistory.shared.record(opener: opener.isEmpty ? senderExecutableName(from: event) : opener,
+        RouteHistory.shared.record(opener: opener.isEmpty ? (event.map(senderExecutableName(from:)) ?? "") : opener,
                                original: raw,
                                final: result.url.absoluteString,
                                bundleId: result.browser.bundleId)

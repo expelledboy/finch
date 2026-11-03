@@ -30,7 +30,7 @@ first.
 | make a claim about Finch versus an alternative, or quote a number | `COMPARISON.md` | 18 evaluated alternatives, the sources behind each figure, and the caveat on how the line-count row was measured |
 | change the architecture, or ask "why JavaScriptCore", "why marker objects" | `docs/architecture.md` | the stated design goal, each key decision with its rationale, the explicit non-goals and the reason behind each, and the macOS platform behaviour the bundle configuration encodes |
 | change config syntax or helper semantics | `examples/finch.example.js`, then README.md § Configuration | the user-facing contract, which is what breaks when the engine changes |
-| touch the bundle, URL schemes, or default-browser candidacy | `Info.plist` | which schemes Finch claims — `http`, `https` and `mailto`, deliberately not the `public.html` document type, for the reason README.md § Install gives — and `LSUIElement` for the no-Dock-icon behaviour |
+| touch the bundle, URL schemes, or default-browser candidacy | `Info.plist` | which schemes Finch claims — `http`, `https` and `mailto` — plus the `public.html`/`public.xhtml` document types at rank `Alternate`, without which System Settings does not list Finch as a browser (`docs/architecture.md` § Platform behaviour), and `LSUIElement` for the no-Dock-icon behaviour |
 | change how it is built, run, or measured | `Makefile` | `build`, `run`, `test URL=…`, `loc`, and how the `.app` is assembled and ad-hoc signed |
 
 ## Source map
@@ -50,10 +50,10 @@ These are load-bearing and cannot be discovered by reading the repo.
 
 | What | Where | Why it matters |
 |---|---|---|
-| The Homebrew tap holding the cask that installs Finch | `~/repos/github/homebrew-finch` on this machine; `expelledboy/homebrew-finch` on GitHub | A release is not finished in this repo. The cask's `version` and `sha256` must be bumped there too — see `docs/homebrew.md` |
+| The Homebrew tap holding the cask that installs Finch | `~/repos/expelledboy/homebrew-finch` on this machine; `expelledboy/homebrew-finch` on GitHub | A release is not finished in this repo. The cask's `version` and `sha256` must be bumped there too — see `docs/homebrew.md` |
 | The user's live routing rules | `~/.finch.js` | Not version-controlled and not an example. `make test URL=…` and the running app both read it |
 | The installed application | `/Applications/Finch.app` | Where the cask installs. A local `make run` registers the *repo's* copy instead, which then wins the bundle id |
-| Released versions | git tags (`v0.1.0`, `v0.1.1`); no GitHub Release objects | The cask fetches GitHub's auto-generated tag tarball, so a tag alone is a release |
+| Released versions | git tags (`v0.1.0` … `v0.2.1`); no GitHub Release objects | The cask fetches GitHub's auto-generated tag tarball, so a tag alone is a release |
 | Conversation with the author of Finicky, the established macOS browser router Finch is positioned against | `github.com/johnste/finicky/discussions/523` | Context for positioning claims |
 
 ## Gotchas with no other home

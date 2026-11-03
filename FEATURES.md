@@ -22,6 +22,7 @@ candidates for future work; features marked ❌ are explicit non-goals.
 | Private/incognito routing | ✅ | Via launch args |
 | Native app deep-link routing | ✅ | Bundle ID can target any app; rewrite URLs to `slack://`, `zoommtg://`, etc. |
 | `mailto:` routing | ✅ | Registered in `Info.plist`, routed by same rules engine |
+| Local HTML file routing | ✅ | `open foo.html` / Finder: `file:` URLs go through the same rules, to `default` unless one matches. Claiming HTML is also what lists Finch in System Settings → Default web browser |
 | `tel:` routing | ⬜ | Add scheme to `Info.plist`, routes through engine for free |
 | Arbitrary custom protocol routing | 🚧 | We register `http/https/mailto`; rewriting to other protocols works, but Finch can't be the *handler* for them without plist changes |
 | Open in multiple browsers at once | ⬜ | Engine returns one target today; would need an array of targets |

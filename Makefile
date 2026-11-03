@@ -6,8 +6,10 @@ BINARY  = $(BUNDLE)/MacOS/Finch
 
 LSREGISTER = /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/LaunchServices.framework/Versions/A/Support/lsregister
 
+# --disable-sandbox: SwiftPM sandboxes its manifest build, and macOS refuses a
+# sandbox inside a sandbox -- the Homebrew cask runs this build inside one
 build:
-	swift build -c release 2>&1
+	swift build -c release --disable-sandbox 2>&1
 	@mkdir -p $(BUNDLE)/MacOS $(BUNDLE)/Resources
 	@cp .build/release/Finch $(BINARY)
 	@cp Info.plist $(BUNDLE)/Info.plist

@@ -41,34 +41,36 @@ This sidesteps the cost of an Apple Developer Program membership ($99/year for D
 
 ```ruby
 cask "finch" do
-  version "0.1.0"
-  sha256 "4c972fc1774c8a1b278744475ac2f74f08db0b03511147e2265c5a32c28cda57"
+  version "0.2.1"
+  sha256 "…"
   url "https://github.com/expelledboy/finch/archive/refs/tags/v#{version}.tar.gz"
   ...
-  depends_on macos: ">= :ventura"
+  depends_on macos: :ventura
 
-  preflight do
-    src = "#{staged_path}/finch-#{version}"
-    # ...sanity check for swift toolchain...
-    system_command "/usr/bin/make", args: ["build"], chdir: src, must_succeed: true
+  preflight_steps do
+    run "/usr/bin/make", args: ["build"], chdir: "finch-#{version}"
   end
 
   app "finch-#{version}/Finch.app", target: "Finch.app"
-
-  postflight do
-    # Force Launch Services to index the new bundle immediately
-    system_command ".../lsregister", args: ["-f", "#{appdir}/Finch.app"]
-  end
 end
 ```
 
+`preflight_steps` replaced the Ruby `preflight do … end` block, which Homebrew
+deprecated in 2026 (it warns on every install, and deprecations become errors).
+Steps are declarative and run inside Homebrew's sandbox, which has two
+consequences: `make build` passes `--disable-sandbox` to `swift build`, because
+SwiftPM's own sandbox cannot start inside another; and there is no `lsregister`
+step any more — the sandbox stops it reaching Launch Services, and it is not
+needed, since Launch Services indexes an app as soon as it lands in
+`/Applications`.
+
 What happens on `brew install --cask`:
 
-1. **Download.** Brew fetches `v0.1.0.tar.gz` from GitHub Releases, verifies SHA256.
-2. **Stage.** Tarball extracts to a temporary `staged_path`. Because GitHub release tarballs are wrapped in a directory named after the tag, the actual source lives at `staged_path/finch-0.1.0/`.
-3. **Preflight.** We `cd` into `finch-0.1.0/` and run `make build`, which runs `swift build -c release` and assembles `Finch.app` in place.
+1. **Download.** Brew fetches `v0.2.1.tar.gz` from GitHub's tag archive, verifies SHA256.
+2. **Stage.** Tarball extracts to a temporary `staged_path`. Because GitHub release tarballs are wrapped in a directory named after the tag, the actual source lives at `staged_path/finch-0.2.1/`.
+3. **Preflight.** In `finch-0.2.1/`, `make build` runs `swift build -c release` and assembles `Finch.app` in place.
 4. **App stanza.** Brew moves `finch-0.1.0/Finch.app` into `/Applications/Finch.app`.
-5. **Postflight.** We invoke `lsregister -f /Applications/Finch.app` so Launch Services indexes it immediately, instead of waiting for a re-login.
+5. **Registration.** Launch Services indexes `/Applications/Finch.app` on arrival, so it appears in System Settings → Default web browser straight away.
 
 The user then needs to manually:
 - Launch Finch (menu bar 🐦 appears)
@@ -86,7 +88,7 @@ When shipping a new version of Finch:
 # The cask builds from the tag's tarball, so a version bumped after tagging
 # ships an app whose About/Info.plist disagrees with the release. This step is
 # how v0.1.0 and v0.1.1 both shipped Info.plist 0.1.0.
-cd ~/repos/github/finch
+cd ~/repos/expelledboy/finch
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 0.2.0" Info.plist
 git commit -am "v0.2.0: what's new"
 git tag v0.2.0 -m "v0.2.0 — what's new"
@@ -98,7 +100,7 @@ curl -sL https://github.com/expelledboy/finch/archive/refs/tags/v0.2.0.tar.gz \
 shasum -a 256 /tmp/finch.tar.gz
 
 # 3. In the tap repo: bump version + sha256
-cd ~/repos/github/homebrew-finch
+cd ~/repos/expelledboy/homebrew-finch
 $EDITOR Casks/finch.rb        # update `version` and `sha256` lines
 git add Casks/finch.rb
 git commit -m "Bump finch to 0.2.0"
@@ -124,7 +126,7 @@ brew update && brew upgrade --cask finch
    Only matters for submission to `homebrew/cask`. Personal taps are exempt.
 
 2. **"No binaries in App: ..."** + `exception while auditing finch: index 0 outside of array bounds: 0...0`
-   The audit appears to inspect the `.app` before preflight has run, finds no executables in an empty bundle, and crashes its own array indexing. The actual `brew install --cask` works correctly because preflight runs in the right order during install.
+   The audit appears to inspect the `.app` before `preflight_steps` has run, finds no executables in an empty bundle, and crashes its own array indexing. The actual `brew install --cask` works correctly because `preflight_steps` runs in the right order during install.
 
 Real `brew install --cask` succeeds despite these audit warnings.
 
@@ -136,7 +138,7 @@ Trigger conditions for moving away from build-from-source:
 - Build pipeline producing notarized `Finch.app.zip` artifacts attached to GitHub Releases
 - Significant fraction of users without Xcode CLT (currently this is unknown — anyone reading the README likely has it)
 
-The migration is small: drop the `preflight` build step, change `url` to point at the release zip, add `sha256` for the zip, drop `app "finch-#{version}/Finch.app"` back to plain `app "Finch.app"`. Same tap, new cask version.
+The migration is small: drop the `preflight_steps` build step, change `url` to point at the release zip, add `sha256` for the zip, drop `app "finch-#{version}/Finch.app"` back to plain `app "Finch.app"`. Same tap, new cask version.
 
 ## Why not submit to homebrew/cask?
 
