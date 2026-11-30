@@ -104,15 +104,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return String(cString: buf)
     }
 
+    /// Falls back to the configured default browser, never to the system's:
+    /// that is Finch, so `NSWorkspace.open(url)` would hand the link straight
+    /// back here, in an endless loop.
     private func open(url: URL, spec: BrowserSpec) {
-        guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: spec.bundleId) else {
-            fputs("finch: browser not found: \(spec.bundleId)\n", stderr)
-            NSWorkspace.shared.open(url)
+        var spec = spec
+        var appURL = installedApp(spec)
+        if appURL == nil, let def = engine?.defaultBrowser, def.bundleId != spec.bundleId {
+            fputs("finch: browser not found: \(spec.bundleId), using default \(def.bundleId)\n", stderr)
+            spec = def
+            appURL = installedApp(def)
+        }
+        guard let appURL else {
+            fputs("finch: browser not found: \(spec.bundleId), dropping \(url.absoluteString)\n", stderr)
             return
         }
         let cfg = NSWorkspace.OpenConfiguration()
         if !spec.args.isEmpty { cfg.arguments = spec.args }
         NSWorkspace.shared.open([url], withApplicationAt: appURL, configuration: cfg, completionHandler: nil)
+    }
+
+    /// The installed app for `spec`, unless that is Finch itself.
+    private func installedApp(_ spec: BrowserSpec) -> URL? {
+        guard spec.bundleId != Bundle.main.bundleIdentifier else { return nil }
+        return NSWorkspace.shared.urlForApplication(withBundleIdentifier: spec.bundleId)
     }
 
     // MARK: - Helpers
