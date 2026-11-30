@@ -12,6 +12,11 @@ let package = Package(
                 .linkedFramework("JavaScriptCore"),
                 .linkedFramework("AppKit"),
             ]
-        )
+        ),
+        .testTarget(
+            name: "FinchTests",
+            dependencies: ["Finch"],
+            path: "Tests/FinchTests"
+        ),
     ]
 )
