@@ -11,7 +11,8 @@ struct BrowserSpec {
 
 struct Resolution {
     let browser: BrowserSpec
-    let url: URL
+    /// nil when neither the rewritten nor the received string parses as a URL.
+    let url: URL?
 }
 
 // MARK: - Compiled internal forms
@@ -153,7 +154,7 @@ final class Engine {
         for rule in rules where anyMatch(rule.matchers, url: current, rc: rc) {
             switch rule.target {
             case .browser(let b):
-                return Resolution(browser: b, url: URL(string: current) ?? URL(string: urlString)!)
+                return Resolution(browser: b, url: URL(string: current) ?? URL(string: urlString))
             case .suppress:
                 return Resolution(browser: BrowserSpec(bundleId: "", args: []),
                                   url: URL(string: "about:blank")!)
@@ -162,12 +163,12 @@ final class Engine {
                    !result.isUndefined && !result.isNull {
                     let spec = resolveBrowser(result, browsers: browsers)
                         ?? BrowserSpec(bundleId: result.toString() ?? "", args: [])
-                    return Resolution(browser: spec, url: URL(string: current) ?? URL(string: urlString)!)
+                    return Resolution(browser: spec, url: URL(string: current) ?? URL(string: urlString))
                 }
             }
         }
 
-        return Resolution(browser: defaultBrowser, url: URL(string: current) ?? URL(string: urlString)!)
+        return Resolution(browser: defaultBrowser, url: URL(string: current) ?? URL(string: urlString))
     }
 
     // MARK: Native match dispatch

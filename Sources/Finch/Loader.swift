@@ -16,7 +16,11 @@ func loadConfig() -> LoadedConfig? {
         fputs("finch: no config at \(path.path) — create ~/.finch.js\n", stderr)
         return nil
     }
+    return loadConfig(source: source)
+}
 
+/// Evaluates `source` as the contents of `~/.finch.js`.
+func loadConfig(source: String) -> LoadedConfig? {
     let ctx = JSContext()!
     var lastError: String?
     ctx.exceptionHandler = { _, ex in
