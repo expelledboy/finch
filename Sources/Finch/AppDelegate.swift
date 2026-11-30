@@ -68,15 +68,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let modifiers = NSEvent.modifierFlags
 
         let result = engine.resolve(urlString: raw, opener: opener, modifiers: modifiers)
+        // Another process can send any string in a GURL event, e.g.
+        // `osascript -e 'open location "https://a b.com"'`
+        guard let url = result.url else {
+            fputs("finch: not a valid URL, dropping: \(raw)\n", stderr)
+            return
+        }
         // Rules match on bundle id; the menu prefers it too, but falls back to
         // the sender's executable name so a non-app sender reads as "osascript"
         // rather than an unexplained blank.
         RouteHistory.shared.record(opener: opener.isEmpty ? (event.map(senderExecutableName(from:)) ?? "") : opener,
                                original: raw,
-                               final: result.url.absoluteString,
+                               final: url.absoluteString,
                                bundleId: result.browser.bundleId)
         if result.browser.bundleId.isEmpty { return }   // suppressed (open: null)
-        open(url: result.url, spec: result.browser)
+        open(url: url, spec: result.browser)
     }
 
     /// Bundle id of the sending app, for `from()` rules and the menu.
@@ -127,7 +133,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let engine else { print("finch: no config loaded"); return }
         let result = engine.resolve(urlString: raw, opener: "test.app", modifiers: [])
         print("URL:     \(raw)")
-        print("Final:   \(result.url)")
+        print("Final:   \(result.url?.absoluteString ?? "(not a valid URL)")")
         print("Browser: \(result.browser.bundleId)")
         if !result.browser.args.isEmpty { print("Args:    \(result.browser.args.joined(separator: " "))") }
     }
