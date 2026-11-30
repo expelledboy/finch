@@ -97,7 +97,7 @@ private final class ResolveCtx {
 // MARK: - Engine
 
 final class Engine {
-    private let defaultBrowser: BrowserSpec
+    let defaultBrowser: BrowserSpec
     private let browsers: [String: BrowserSpec]
     private let rewrites: [RewriteRule]
     private let rules: [Rule]
